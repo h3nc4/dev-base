@@ -45,6 +45,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+      packages: write
     steps:
       # main rather than the triggering commit: two pushes landing together are serialised
       # by the concurrency group, and the second has to read the id the first just wrote.
@@ -55,7 +56,7 @@ jobs:
           token: ${{ secrets.GITHUB_TOKEN }}
       - name: Name the tag after the base image
         run: |
-          base="$(sed -n 's|^FROM debian:\([a-z0-9.]*\)@.*|debian-\1|p' Dockerfile | head -n 1)"
+          base="$(sed -n 's|^FROM docker.io/library/debian:\([a-z0-9.]*\)@.*|debian-\1|p' Dockerfile | head -n 1)"
           case "${base}" in
             debian-?*) ;;
             *) echo "::error::could not read the Debian tag from the Dockerfile"; exit 1 ;;
@@ -69,11 +70,12 @@ jobs:
         if: github.event_name != 'pull_request'
         uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
         with:
-          username: ${{ vars.DOCKERHUB_USERNAME }}
-          password: ${{ secrets.DOCKERHUB_TOKEN }}
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
       # A pull request builds and stops there, so a broken Dockerfile fails before merge.
       - name: Name the published image
-        run: echo "IMAGE=$(echo "${GITHUB_REPOSITORY}" | tr '[:upper:]' '[:lower:]')" >>"${GITHUB_ENV}"
+        run: echo "IMAGE=ghcr.io/$(echo "${GITHUB_REPOSITORY}" | tr '[:upper:]' '[:lower:]')" >>"${GITHUB_ENV}"
       - name: Run docker/build-push-action
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
         env:

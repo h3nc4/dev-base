@@ -60,7 +60,7 @@ if [ -z "${repo_key}" ]; then
   exit 1
 fi
 
-sonar_scan_image="sonarsource/sonar-scanner-cli:12"
+sonar_scan_image="docker.io/sonarsource/sonar-scanner-cli:12"
 
 # Swap is left alone on purpose: pinning it to the cap shuts the container out
 # of swap, which makes the scanner thrash the page cache instead.
