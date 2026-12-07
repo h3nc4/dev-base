@@ -7,7 +7,7 @@ A repository builds on this rather than on `debian:13`, then adds the toolchain 
 ```dockerfile
 ARG USER="dev"
 
-FROM h3nc4/dev-base:debian-13@sha256:... AS main
+FROM ghcr.io/h3nc4/dev-base:debian-13@sha256:... AS main
 USER root
 # node, rust, go, the Android SDK, whatever this repository is for
 
@@ -44,7 +44,7 @@ docker run --rm -it \
   -e "HOST_UID_GID=$(id -u):$(id -g)" \
   -v "${PWD}:/workspaces/$(basename "${PWD}")" \
   -v /var/run/docker.sock:/var/run/docker.sock \
-  h3nc4/dev-base:debian-13 bash
+  ghcr.io/h3nc4/dev-base:debian-13 bash
 ```
 
 The entrypoint finds the repository under `/workspaces` rather than being told its name, so one image serves every repository. `WORKSPACE` overrides that when more than one is mounted.
