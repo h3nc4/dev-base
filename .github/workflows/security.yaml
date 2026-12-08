@@ -33,17 +33,18 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+      packages: read
       security-events: write
     steps:
       - name: Run actions/checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Name the published image
-        run: echo "IMAGE_REPO=$(echo "${GITHUB_REPOSITORY}" | tr '[:upper:]' '[:lower:]')" >>"${GITHUB_ENV}"
+        run: echo "IMAGE_REPO=ghcr.io/$(echo "${GITHUB_REPOSITORY}" | tr '[:upper:]' '[:lower:]')" >>"${GITHUB_ENV}"
       # The same derivation publish-image.yaml uses, so the scan names the tag that
       # workflow actually pushed rather than a number in a file that can drift.
       - id: read_tag
         run: |
-          base="$(sed -n 's|^FROM debian:\([a-z0-9.]*\)@.*|debian-\1|p' Dockerfile | head -n 1)"
+          base="$(sed -n 's|^FROM docker.io/library/debian:\([a-z0-9.]*\)@.*|debian-\1|p' Dockerfile | head -n 1)"
           case "${base}" in
             debian-?*) ;;
             *) echo "::error::could not read the Debian tag from the Dockerfile"; exit 1 ;;
@@ -52,8 +53,9 @@ jobs:
       - name: Run docker/login-action
         uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
         with:
-          username: ${{ vars.DOCKERHUB_USERNAME }}
-          password: ${{ secrets.DOCKERHUB_TOKEN }}
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
       - name: Build the pull request's image
         if: github.event_name == 'pull_request'
         run: docker build -t "${IMAGE_REPO}:candidate" .
@@ -66,7 +68,7 @@ jobs:
           docker run --rm \
             -v /var/run/docker.sock:/var/run/docker.sock \
             -v "${PWD}:/out" \
-            aquasec/trivy:latest image \
+            docker.io/aquasec/trivy:latest image \
               --severity HIGH,CRITICAL \
               --ignore-unfixed \
               --format sarif \
